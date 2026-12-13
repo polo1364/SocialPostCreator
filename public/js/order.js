@@ -26,6 +26,18 @@ export function checkBtnState() {
     $('regen-btn').disabled = $('generate-btn').disabled;
 }
 
+// 出單完成時在收據蓋一個「出餐」章（重新渲染後就消失，不會存進圖片）
+function stampDone() {
+    const receipt = $('ticket-0')?.querySelector('.receipt');
+    if (!receipt) return;
+    const s = document.createElement('span');
+    s.className = 'stamp stamp-done';
+    s.dataset.exportHide = '';
+    s.setAttribute('aria-hidden', 'true');
+    s.textContent = '出餐';
+    receipt.appendChild(s);
+}
+
 export function nextOrderNo() {
     const n = (Number(load(STORAGE_KEYS.orderNo, 0)) || 0) + 1;
     save(STORAGE_KEYS.orderNo, n);
@@ -42,7 +54,8 @@ export function commonOpts(o) {
         hashtags: activeHashtags(),
         placeInfo: o.context.placeInfo || null,
         rating: o.context.rating || 0,
-        customStyles: state.customStyles
+        customStyles: state.customStyles,
+        cacheImages: true
     };
 }
 
@@ -110,7 +123,7 @@ export async function generateCaption() {
         order.altTexts = final.altTexts || [];
         order.items = final.captions.map(c => ({ style: c.style || '', versions: [{ caption: c.caption, translation: c.translation || '' }], idx: 0, busy: false, streaming: false, fav: false }));
         order.streaming = false;
-        if (state.order === order) renderOrder(!shown, !shown);
+        if (state.order === order) { renderOrder(!shown, !shown); stampDone(); }
         addSpend(final.cost);
         saveOrder(order, true);
         rememberOrder(order);
@@ -279,6 +292,8 @@ export function renderTicket(i) {
         <div class="bubble bot">${escapeHtml(ver.reply || '改好了！')} <button type="button" data-action="setVersion" data-i="${i}" data-v="${k + 1}">看 v${k + 2}</button></div>`).join('');
 
     wrap.innerHTML = `
+        <div class="ticket">
+        <div class="ticket-main">
         <div class="paper-wrap ticket-paper">
             <div class="paper receipt">
                 <div class="hdr relative">
@@ -315,7 +330,9 @@ export function renderTicket(i) {
                 <p class="text-center mono text-[10px] text-[color:var(--ink-3)] mt-1 tracking-[.3em]">THANK YOU · 謝謝光臨</p>
             </div>
         </div>
+        </div>
 
+        <div class="ticket-side">
         <div class="ticket-actions">
             <button type="button" data-action="openPublish" data-i="${i}" ${locked ? 'disabled' : ''}>${ic('facebook', 'mr-1')}準備發文</button>
             <button type="button" data-action="redoTicket" data-i="${i}" ${locked || !hasImages ? 'disabled' : ''} title="${hasImages ? '只重寫這一則' : '這張舊單沒有照片，無法重做'}">${ic('redo', 'mr-1')}重做這道</button>
@@ -335,6 +352,8 @@ export function renderTicket(i) {
                 <input class="chat-input" placeholder="例如：把冰淇淋寫進去、語氣再嗆一點" maxlength="300" aria-label="跟小編說想怎麼改" ${locked ? 'disabled' : ''}>
                 <button type="submit" class="chat-send" ${locked ? 'disabled' : ''} title="送出">${ic('send', 'text-sm')}</button>
             </form>
+        </div>
+        </div>
         </div>`;
     const input = wrap.querySelector('.chat-input');
     if (input && keepInput && !locked) input.value = keepInput;

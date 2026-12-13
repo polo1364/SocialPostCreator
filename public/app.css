@@ -252,6 +252,75 @@ kbd { font-family: var(--mono); font-size: .7rem; padding: .05rem .35rem; border
     .submit-bar #generate-hint { margin-top: .3rem; }
 }
 
+/* 主調選擇、語音輸入 */
+.main-chip { border: 1.5px solid var(--rule); border-radius: 999px; padding: .2rem .65rem; font-weight: 700; color: var(--ink-2); transition: background .12s; }
+.main-chip.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.mic-btn.recording { background: var(--stamp); border-color: var(--stamp); color: #fff; animation: micPulse 1.2s ease-in-out infinite; }
+@keyframes micPulse { 50% { box-shadow: 0 0 0 6px rgba(214, 69, 47, 0.18); } }
+
+/* 出餐區：一則貼文；桌機左收據、右邊按鈕與小編聊天 */
+.receipt { position: relative; }
+.ticket-main { max-width: 30rem; margin: 0 auto; }
+@media (min-width: 900px) {
+    .ticket { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
+    .ticket-main { margin: 0; max-width: none; }
+    .ticket-side { position: sticky; top: 1rem; }
+    .ticket-side .ticket-actions { justify-content: flex-start; margin-top: 0; }
+}
+.ticket-side { max-width: 30rem; margin: 0 auto; }
+@media (min-width: 900px) { .ticket-side { max-width: none; margin: 0; } }
+
+/* 出單完成的「出餐」章 */
+.stamp-done {
+    position: absolute; right: 1.1rem; top: 3.4rem; font-size: 1.05rem; padding: .15rem .7rem; border-width: 3px;
+    transform: rotate(-12deg); opacity: .85; pointer-events: none; background: color-mix(in srgb, var(--paper) 70%, transparent);
+    animation: stampIn .45s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes stampIn { from { transform: rotate(-12deg) scale(2.8); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(-12deg) scale(1); opacity: .85; } }
+
+/* 照片卡永遠是白底：不跟著夜間紙張變色 */
+.polaroid { --ink: #1c1b19; --ink-2: #57534a; --ink-3: #8c877b; color: var(--ink); }
+
+/* 手機：出餐區壓縮、輸入框 16px 以免 iPhone 點了自動放大 */
+@media (max-width: 639px) {
+    .field, .chat-input { font-size: 16px; }
+    .receipt-photo { max-height: 170px; }
+    .receipt .body { line-height: 1.75; }
+    .barcode { height: 24px; margin-top: .75rem; }
+    .ticket-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+    .ticket-actions button { min-height: 44px; border-radius: .6rem; font-size: .82rem; padding: .3rem .5rem; }
+    .chat { padding: .65rem; }
+    .chat-head { margin-bottom: .45rem; }
+    .quick button { min-height: 36px; }
+    .chat-send { width: 2.6rem; height: 2.6rem; }
+    .main-chip { min-height: 34px; }
+    #result-area > div:first-child { margin-bottom: 1rem; }
+}
+
+/* 夜間紙張 */
+:root[data-theme="dark"] {
+    --paper: #302f34;
+    --paper-2: #3c3b41;
+    --ink: #f1ede4;
+    --ink-2: #c8c2b5;
+    --ink-3: #9a9588;
+    --rule: #615e57;
+    --stamp: #ff7a61;
+    color-scheme: dark;
+}
+:root[data-theme="dark"] .field::placeholder { color: #77736a; }
+:root[data-theme="dark"] .btn-ink:hover:not(:disabled) { background: #fff; }
+:root[data-theme="dark"] .btn-line:hover:not(:disabled),
+:root[data-theme="dark"] .menu-item:hover,
+:root[data-theme="dark"] .plat button:hover:not(.active),
+:root[data-theme="dark"] .preset-chip button:hover,
+:root[data-theme="dark"] .ver-btn:hover:not(:disabled),
+:root[data-theme="dark"] .model-row:hover { background: rgba(255,255,255,0.08); }
+:root[data-theme="dark"] .style-grid .menu-item.selected { background: rgba(255,255,255,0.07); }
+:root[data-theme="dark"] .drop { background: repeating-linear-gradient(-45deg, transparent 0 10px, rgba(255,255,255,0.03) 10px 20px); }
+:root[data-theme="dark"] .feed .ln { background: #45454c; }
+:root[data-theme="dark"] .fav-btn.on { color: #f5b82e; }
+
 /* 圖示（SVG sprite） */
 .ic { width: 1em; height: 1em; display: inline-block; vertical-align: -0.125em; fill: currentColor; flex-shrink: 0; }
 .ic.spin { animation: spin 1s linear infinite; }
@@ -294,3 +363,6 @@ input[type=range] { accent-color: var(--ink); }
 .skip-link:focus { top: 1rem; }
 body.kbd :focus-visible { outline: 3px solid #ffb37a; outline-offset: 2px; border-radius: .3rem; }
 body.kbd .paper :focus-visible { outline-color: var(--stamp); }
+
+/* 頂部在手機上不換行 */
+.sign, .pill { white-space: nowrap; }

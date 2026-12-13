@@ -130,7 +130,9 @@ export const STORAGE_KEYS = {
     presets: 'post_creator_presets',
     monthSpend: 'post_creator_month_spend',
     budget: 'post_creator_budget',
-    extrasOpen: 'post_creator_extras_open'
+    extrasOpen: 'post_creator_extras_open',
+    phrases: 'post_creator_phrases',
+    theme: 'post_creator_theme'
 };
 export const DRAFT_PHOTOS = 'draft-photos';
 

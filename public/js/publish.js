@@ -16,15 +16,31 @@ export function downloadBlob(blob, name) {
 
 export const isTouch = () => matchMedia('(pointer: coarse)').matches;
 
+const H2I_URL = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
+let h2iPromise = null;
+export function loadHtmlToImage() {
+    if (window.htmlToImage) return Promise.resolve();
+    if (!h2iPromise) {
+        h2iPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = H2I_URL;
+            s.onload = () => resolve();
+            s.onerror = () => { h2iPromise = null; s.remove(); reject(new Error('圖片工具載入失敗，請檢查網路後再試')); };
+            document.head.appendChild(s);
+        });
+    }
+    return h2iPromise;
+}
+
 actions.saveTicketImage = async el => {
     const i = Number(el.dataset.i);
     const target = $(`ticket-${i}`)?.querySelector('.ticket-paper');
     if (!target) return;
-    if (!window.htmlToImage) return toast('圖片工具還在載入，請稍後再試', 'error');
     const label = el.innerHTML;
     el.disabled = true;
     el.innerHTML = `${ic('spinner', 'spin mr-1')}處理中`;
     try {
+        await loadHtmlToImage();
         const opts = { pixelRatio: 2, filter: node => !(node.dataset && 'exportHide' in node.dataset), style: { padding: '16px' } };
         let blob;
         try { blob = await htmlToImage.toBlob(target, opts); } catch (e) { blob = await htmlToImage.toBlob(target, { ...opts, skipFonts: true }); }

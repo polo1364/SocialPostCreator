@@ -16,6 +16,10 @@ import { closePresetModal, closeVoiceModal, renderPresets, renderVoiceStatus, re
 import './js/profiles.js';
 import './js/compare.js';
 import './js/check.js';
+import { closeReply } from './js/reply.js';
+import { setupNotes } from './js/notes.js';
+import { setupTheme } from './js/theme.js';
+import { loadHtmlToImage } from './js/publish.js';
 import { setupA11y } from './js/a11y.js';
 import { closeCheck } from './js/check.js';
 import { closeCompare, onCompareSelect } from './js/compare.js';
@@ -77,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('include-translation').addEventListener('change', renderPublishCaption);
 
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { closeKeyModal(); closeHistoryModal(); closeVoiceModal(); closePublish(); closeInstall(); closeCustomStyle(); closePresetModal(); closeCompare(); closeCheck(); }
+        if (e.key === 'Escape') { closeKeyModal(); closeHistoryModal(); closeVoiceModal(); closePublish(); closeInstall(); closeCustomStyle(); closePresetModal(); closeCompare(); closeCheck(); closeReply(); }
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !$('generate-btn').disabled) generateCaption();
     });
     document.addEventListener('paste', e => {
@@ -88,6 +92,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setupPwa();
     setupA11y();
     setupExtras();
+    setupNotes();
+    setupTheme();
+    // 存圖套件不擋開頁：閒下來再預先載好，之後離線也能存圖
+    setTimeout(() => { if (navigator.onLine) loadHtmlToImage().catch(() => {}); }, 6000);
     restoreDraftPhotos().then(receiveSharedFiles);
     restoreCurrentOrder();
 });

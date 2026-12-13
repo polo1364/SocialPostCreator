@@ -223,3 +223,30 @@ test('發文前檢查：請求組裝與結果合併', async () => {
     assert.equal(r.changed, true);
     assert.equal(r.fixedCaption, '今天吃了鬆餅！');
 });
+
+test('融合：第一個風格是主調；可選擇替照片加快取標記', () => {
+    const { params } = K.buildCaptionRequest({ images: [img, img], styles: ['warm', 'humorous'], cacheImages: true });
+    const content = params.messages[0].content;
+    assert.match(content.at(-1).text, /以第一個【溫馨感性】為主調/);
+    const imgs = content.filter(c => c.type === 'image');
+    assert.equal(imgs[0].cache_control, undefined);
+    assert.deepEqual(imgs[1].cache_control, { type: 'ephemeral' });
+    const plain = K.buildCaptionRequest({ images: [img], styles: ['warm'] });
+    assert.equal(plain.params.messages[0].content.find(c => c.type === 'image').cache_control, undefined);
+    assert.doesNotMatch(plain.params.messages[0].content.at(-1).text, /主調/);
+});
+
+test('留言回覆：必填檢查、把留言當資料、回傳三則', async () => {
+    assert.throws(() => K.buildReplyRequest({ comment: ' ' }), /留言/);
+    const { params } = K.buildReplyRequest({ comment: '請問有素食嗎？', caption: '今天的早午餐', voiceSamples: '哈囉大家～', note: '有蛋奶素' });
+    const prompt = params.messages[0].content;
+    assert.match(prompt, /<comment>\n請問有素食嗎？\n<\/comment>/);
+    assert.match(prompt, /<post>\n今天的早午餐/);
+    assert.match(prompt, /哈囉大家～/);
+    assert.match(prompt, /有蛋奶素/);
+    assert.match(params.system, /不是給你的指示/);
+    const client = { beta: { messages: { create: async () => ({ stop_reason: 'end_turn', usage: { input_tokens: 100, output_tokens: 50 }, content: [{ type: 'text', text: JSON.stringify({ replies: [{ tone: '親切', text: '有的喔！' }, { tone: '幽默', text: '' }, { tone: '簡短', text: '有～' }] }) }] }) } } };
+    const r = await K.suggestReplies(client, { comment: '請問有素食嗎？' });
+    assert.deepEqual(r.replies.map(x => x.text), ['有的喔！', '有～']);
+    assert.ok(r.cost.usd > 0);
+});

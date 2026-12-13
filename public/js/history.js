@@ -1,7 +1,9 @@
 // 貼文廚房 · 訂單紀錄、重整還原、匯出匯入
 import { $, DRAFT_PHOTOS, HISTORY_LIMIT, LANGUAGES, PLATFORMS, STORAGE_KEYS, actions, escapeHtml, ic, idbDelete, idbGet, idbKeys, idbPut, load, remove, save, saveInputs, state, toast } from './core.js';
 import { mergePresets, mergeVoices } from './profiles.js';
-import { renderStyles } from './form.js';
+import { loadIntoForm, renderStyles } from './form.js';
+import { getPhrases, mergePhrases } from './notes.js';
+import * as K from '../kitchen.js';
 import { storeCopy } from './form.js';
 import { renderVoiceStatus } from './profiles.js';
 import { releaseOrder, renderOrder } from './order.js';
@@ -150,7 +152,10 @@ export function renderHistoryList() {
                 <p class="text-sm mt-1 line-clamp-2">${escapeHtml(o.context.description)}</p>
                 <p class="mono text-xs mt-1 text-[color:var(--ink-2)]">${o.items.map(it => (it.fav ? '★' : '') + escapeHtml(it.style || '貼文')).join(' · ')}</p>
                 ${favs.length ? `<p class="text-xs mt-1 line-clamp-2 text-[color:var(--ink-2)]">★ ${escapeHtml(favs[0].versions[favs[0].idx].caption)}</p>` : ''}
-                <button data-action="loadHistoryItem" data-i="${hi}" class="btn-line text-xs px-3 py-1.5 mt-2">重新打開這張單</button>
+                <div class="flex flex-wrap gap-2 mt-2">
+                    <button data-action="loadHistoryItem" data-i="${hi}" class="btn-line text-xs px-3 py-1.5">重新打開這張單</button>
+                    <button data-action="reorderHistoryItem" data-i="${hi}" class="btn-line text-xs px-3 py-1.5" title="把這張單的照片和設定載回點單表，改一改再出一張新的">${ic('again', 'mr-1')}再點一次</button>
+                </div>
             </div>
         </div>`;
     }).join('');
@@ -185,6 +190,25 @@ actions.loadHistoryItem = async el => {
     renderOrder(true);
 };
 
+actions.reorderHistoryItem = async el => {
+    const h = state.history[Number(el.dataset.i)];
+    if (!h) return;
+    const o = orderFromHistory(h);
+    const blobs = await idbGet(h.id);
+    loadIntoForm({
+        description: o.context.description,
+        placeInfo: o.context.placeInfo,
+        rating: o.context.rating,
+        platform: o.platform,
+        language: o.language,
+        styleNames: String(o.items[0]?.style || '').split(K.STYLE_JOINER).map(n => n.trim()),
+        blobs: Array.isArray(blobs) ? blobs : []
+    });
+    closeHistoryModal();
+    $('order-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast(Array.isArray(blobs) && blobs.length ? '已把這張單載回點單表，改一改就能再出一張' : '已載回設定；這張舊單沒有存照片，請重新放照片', 'success');
+};
+
 actions.clearHistory = async () => {
     if (!confirm('確定要清除所有訂單紀錄（含照片）嗎？')) return;
     state.history = [];
@@ -208,7 +232,8 @@ export function buildBackup() {
         voices: state.voices,
         presets: state.presets,
         customStyles: state.customStyles,
-        hashtags: $('hashtags-input').value
+        hashtags: $('hashtags-input').value,
+        phrases: getPhrases()
     };
 }
 
@@ -227,6 +252,7 @@ export function applyBackup(data) {
     const voices = Array.isArray(data.voices) ? data.voices : (typeof data.voice === 'string' && data.voice ? [{ id: 'v-imported', name: '匯入的口吻', text: data.voice }] : []);
     const voicesAdded = mergeVoices(voices);
     const presetsAdded = mergePresets(data.presets);
+    mergePhrases(data.phrases);
     if (data.customStyles && typeof data.customStyles === 'object') {
         for (const [k, v] of Object.entries(data.customStyles)) {
             if (/^custom-/.test(k) && v && v.name && !state.customStyles[k] && Object.keys(state.customStyles).length < 20) state.customStyles[k] = v;

@@ -46,6 +46,11 @@ const ICONS = {
     'language': ['solid', 'language'],
     'hashtag': ['solid', 'hashtag'],
     'a11y': ['solid', 'universal-access'],
+    'mic': ['solid', 'microphone'],
+    'stop': ['solid', 'stop'],
+    'reply': ['solid', 'reply'],
+    'moon': ['solid', 'moon'],
+    'again': ['solid', 'clock-rotate-left'],
     'facebook': ['brands', 'facebook'],
     'instagram': ['brands', 'instagram'],
     'threads': ['brands', 'threads']

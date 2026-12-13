@@ -1,6 +1,6 @@
 // 貼文廚房 · 點單表：照片、品項、平台、口吻、店家
 import * as K from '../kitchen.js';
-import { $, ALLOWED_TYPES, DEFAULT_PLATFORM, DRAFT_PHOTOS, LANGUAGES, MAX_BYTES, MAX_EDGE, MAX_PHOTOS, MAX_STYLES, PLATFORMS, RATING_TEXTS, STORAGE_KEYS, STORE_EDGE, actions, addSpend, allStyles, escapeHtml, fmtUsd, ic, idbDelete, idbGet, idbPut, load, remove, save, saveInputs, state, toast, withClaude } from './core.js';
+import { $, ALLOWED_TYPES, DEFAULT_PLATFORM, DRAFT_PHOTOS, LANGUAGES, MAX_BYTES, MAX_EDGE, MAX_PHOTOS, MAX_STYLES, PLATFORMS, RATING_TEXTS, STORAGE_KEYS, STORE_EDGE, actions, addSpend, allStyles, escapeHtml, styleKeyByName, fmtUsd, ic, idbDelete, idbGet, idbPut, load, remove, save, saveInputs, state, toast, withClaude } from './core.js';
 import { requireKey } from './settings.js';
 import { checkBtnState } from './order.js';
 import { renderVoiceStatus, saveVoices } from './profiles.js';
@@ -55,12 +55,23 @@ export function renderStyles() {
     }).join('');
     const names = state.styles.map(k => allStyles()[k]?.name).filter(Boolean);
     $('style-hint').textContent = single ? '選 1 種風格' : `可勾 1–${MAX_STYLES} 種 · ${state.styles.length}/${MAX_STYLES}`;
-    $('blend-note').textContent = !single && names.length > 1 ? '勾選的風格會融合成一則' : '';
+    const blend = !single && names.length > 1;
+    $('blend-note').classList.toggle('hidden', !blend);
+    $('blend-note').innerHTML = blend ? `<span>融合成一則，主調：</span>${state.styles.map((k, i) => `<button type="button" class="main-chip ${i === 0 ? 'active' : ''}" data-action="setMainStyle" data-v="${k}" aria-pressed="${i === 0}">${escapeHtml(allStyles()[k]?.name || '')}</button>`).join('')}` : '';
     $('order-summary').textContent = names.length > 1 ? `1 則（${names.join('＋')}）` : `1 則${names[0] ? `（${names[0]}）` : ''}`;
 }
 
 actions.setStyleMode = el => {
     state.styleMode = el.dataset.v === 'single' ? 'single' : 'multi';
+    renderStyles();
+    saveInputs();
+};
+
+// 複選時第一個是主調，其餘當點綴
+actions.setMainStyle = el => {
+    const key = el.dataset.v;
+    if (!state.styles.includes(key) || state.styles[0] === key) return;
+    state.styles = [key, ...state.styles.filter(k => k !== key)];
     renderStyles();
     saveInputs();
 };
@@ -310,6 +321,44 @@ export function displayPlaceInfo(info) {
     }
     $('place-details').innerHTML = html;
     $('place-info-container').classList.remove('hidden');
+}
+
+// ===== 再點一次：把一張舊單的照片與設定載回點單表 =====
+export function loadIntoForm({ description, placeInfo, rating, platform, language, styleNames, blobs }) {
+    state.files.forEach(f => URL.revokeObjectURL(f.url));
+    state.files = (blobs || []).filter(b => b && b.size).slice(0, MAX_PHOTOS).map((b, i) => {
+        const file = b instanceof File ? b : new File([b], `photo-${i + 1}.jpg`, { type: b.type || 'image/jpeg' });
+        return { file, url: URL.createObjectURL(file) };
+    });
+    renderPhotos();
+    saveDraftPhotos();
+    $('user-desc').value = String(description || '').slice(0, 1000);
+    updateDescCount();
+    state.rating = rating >= 1 && rating <= 5 ? rating : 0;
+    renderStars();
+    if (PLATFORMS[platform]) state.platform = platform;
+    renderPlatforms();
+    state.language = LANGUAGES[language] !== undefined ? language : '';
+    renderLanguages();
+    const keys = [...new Set((styleNames || []).map(styleKeyByName).filter(Boolean))].slice(0, MAX_STYLES);
+    if (keys.length) {
+        state.styles = keys;
+        state.styleMode = keys.length > 1 ? 'multi' : state.styleMode;
+    }
+    renderStyles();
+    if (placeInfo && placeInfo.found) {
+        state.placeInfo = placeInfo;
+        setPlaceType(placeInfo.category === 'attraction' ? 'attraction' : 'store', false);
+        $('place-name').value = placeInfo.name || '';
+        displayPlaceInfo(placeInfo);
+    } else {
+        state.placeInfo = null;
+        $('place-info-container').classList.add('hidden');
+        $('place-name').value = '';
+        $('place-location').value = '';
+    }
+    saveInputs();
+    checkBtnState();
 }
 
 // ===== 清除點單：自己填的全部清掉、選項回到預設（自訂品項、口吻、套餐本身保留） =====
