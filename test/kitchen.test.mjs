@@ -267,7 +267,8 @@ test('提示詞：像真人的規則（Emoji 節制、不編造經歷），融�
     const text = params.messages[0].content.find(b => b.type === 'text' && b.text.includes('【風格要求】')).text;
     assert.ok(text.includes(K.HUMAN_RULES));
     assert.match(text, /整則最多 5 個/);
-    assert.match(text, /不要替使用者編造經歷/);
+    assert.match(text, /備註沒寫的一律不可以寫成發生過的事/);
+    assert.match(text, /不要編情節來湊字數/);
     assert.ok(text.includes('😂'), '主調的表情有給');
     assert.ok(!text.includes('📻') && !text.includes('🍽️'), '其餘風格不給表情，避免疊加');
     assert.match(text, /不要照抄進貼文/);
