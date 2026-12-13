@@ -3,7 +3,7 @@ import * as K from '../kitchen.js';
 import { actions } from './base.js';
 import { $, CHEAP_MODEL, addSpend, escapeHtml, fmtUsd, ic, state, toast, withClaude } from './core.js';
 import { requireKey, showKeyModal } from './settings.js';
-import { renderTicket } from './order.js';
+import { renderTicket } from './ticket.js';
 import { saveOrder } from './history.js';
 
 const TYPE_STYLE = {
@@ -30,7 +30,8 @@ actions.checkTicket = async el => {
     const v = item.versions[item.idx];
 
     // 先跑不用 AI 的檢查；沒有 Key 也能看到這部分
-    const local = K.localChecks(v.caption, o.platform);
+    const platform = v.platform || o.platform;
+    const local = K.localChecks(v.caption, platform);
     if (!state.apiKey) {
         if (!local.length) { requireKey(); return; }
         state.check = { i, issues: local, fixed: v.caption, changed: false };
@@ -45,11 +46,11 @@ actions.checkTicket = async el => {
         const r = await withClaude(client => K.checkCaption(client, {
             model: state.cheapRefine ? CHEAP_MODEL : state.model,
             caption: v.caption,
-            platform: o.platform,
+            platform,
             placeInfo: o.context?.placeInfo || null,
             imageAnalysis: o.analysis
         }));
-        addSpend(r.cost);
+        addSpend(r.cost, '發文前檢查');
         if (!state.check || state.check.i !== i) return;
         state.check = { i, issues: r.issues, fixed: r.fixedCaption, changed: r.changed, cost: r.cost };
         renderCheck();

@@ -1,6 +1,6 @@
 // 貼文廚房 · 點單表：照片、品項、平台、口吻、店家
 import * as K from '../kitchen.js';
-import { $, ALLOWED_TYPES, DEFAULT_PLATFORM, DRAFT_PHOTOS, LANGUAGES, MAX_BYTES, MAX_EDGE, MAX_PHOTOS, MAX_STYLES, PLATFORMS, RATING_TEXTS, STORAGE_KEYS, STORE_EDGE, actions, addSpend, allStyles, escapeHtml, styleKeyByName, fmtUsd, ic, idbDelete, idbGet, idbPut, load, remove, save, saveInputs, state, toast, withClaude } from './core.js';
+import { $, ALLOWED_TYPES, DEFAULT_PLATFORM, DRAFT_PHOTOS, ECO_EDGE, LANGUAGES, MAX_BYTES, MAX_EDGE, MAX_PHOTOS, MAX_STYLES, PLATFORMS, RATING_TEXTS, STORAGE_KEYS, STORE_EDGE, actions, addSpend, allStyles, escapeHtml, styleKeyByName, fmtUsd, ic, idbDelete, idbGet, idbPut, load, remove, save, saveInputs, state, toast, withClaude } from './core.js';
 import { requireKey } from './settings.js';
 import { checkBtnState } from './order.js';
 import { renderVoiceStatus, saveVoices } from './profiles.js';
@@ -255,7 +255,7 @@ export async function resizeImage(file, maxEdge, maxBytes) {
     bitmap.close?.();
     return (await canvasToJpeg(canvas, maxBytes)) || file;
 }
-export const prepareImage = file => resizeImage(file, MAX_EDGE, MAX_BYTES).catch(() => file);
+export const prepareImage = file => resizeImage(file, state.ecoPhotos ? ECO_EDGE : MAX_EDGE, MAX_BYTES).catch(() => file);
 export const storeCopy = blob => resizeImage(blob, STORE_EDGE, 900 * 1024).catch(() => blob);
 
 // ===== 店家 / 景點 =====
@@ -279,7 +279,7 @@ export async function searchPlace() {
     btn.innerHTML = `${ic('spinner', 'spin mr-1')}查詢中`;
     try {
         const data = await withClaude(client => K.searchPlace(client, { placeName, location, placeType: state.placeType, model: state.model }));
-        addSpend(data.cost);
+        addSpend(data.cost, '查店家');
         if (data.placeInfo && data.placeInfo.found) {
             state.placeInfo = data.placeInfo;
             displayPlaceInfo(data.placeInfo);

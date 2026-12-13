@@ -43,6 +43,7 @@ export function showKeyModal() {
         $('clear-key-btn').classList.add('hidden');
     }
     $('cheap-refine').checked = state.cheapRefine;
+    $('eco-photos').checked = state.ecoPhotos;
     $('rate-input').value = state.rate;
     renderSpend();
     renderBudget();
@@ -76,6 +77,8 @@ export function saveKey() {
     save(STORAGE_KEYS.model, state.model);
     state.cheapRefine = $('cheap-refine').checked;
     save(STORAGE_KEYS.cheapRefine, state.cheapRefine);
+    state.ecoPhotos = $('eco-photos').checked;
+    save(STORAGE_KEYS.ecoPhotos, state.ecoPhotos);
     const rate = Number($('rate-input').value);
     if (rate > 0 && rate < 1000) { state.rate = rate; save(STORAGE_KEYS.rate, rate); }
     saveBudgetInput();

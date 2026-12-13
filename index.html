@@ -262,12 +262,20 @@
                     <span>微調改用 Haiku<span class="block text-xs text-[color:var(--ink-3)]">較省錢、較快，文筆可能略差</span></span>
                     <input type="checkbox" id="cheap-refine" class="w-4 h-4 accent-[color:var(--ink)]">
                 </label>
+                <label class="flex items-center justify-between gap-3 mt-2 text-sm cursor-pointer">
+                    <span>省錢模式：照片縮小再送<span class="block text-xs text-[color:var(--ink-3)]">照片費用明顯降低；小字、遠處的細節可能看不清楚</span></span>
+                    <input type="checkbox" id="eco-photos" class="w-4 h-4 accent-[color:var(--ink)]">
+                </label>
 
                 <hr class="rule">
                 <div class="flex items-center justify-between text-sm gap-2">
                     <span class="sec-title">這台裝置累計花費</span>
                     <span class="mono text-right"><span id="spend-total">US$0</span> <button type="button" data-action="resetSpend" class="text-xs underline text-[color:var(--ink-3)] ml-1">歸零</button></span>
                 </div>
+                <details class="mt-1">
+                    <summary id="spend-log-summary" class="text-xs text-[color:var(--ink-3)] cursor-pointer py-1"></summary>
+                    <ul id="spend-log" class="mono text-xs space-y-1 max-h-40 overflow-y-auto mt-1 pr-1"></ul>
+                </details>
                 <label class="flex items-center justify-between gap-3 mt-2 text-sm">
                     <span>台幣匯率（1 美元＝？元）</span>
                     <input type="number" id="rate-input" min="1" max="100" step="0.1" class="field mono w-24 text-right">
@@ -282,9 +290,13 @@
 
 
                 <hr class="rule">
-                <label class="flex items-center justify-between gap-3 text-sm cursor-pointer">
-                    <span><svg class="ic mr-1"><use href="public/icons.svg#moon"/></svg>夜間紙張<span class="block text-xs text-[color:var(--ink-3)]">點單表和收據改成深色，晚上看比較不刺眼</span></span>
-                    <input type="checkbox" id="theme-dark" class="w-4 h-4 accent-[color:var(--ink)]">
+                <label class="flex items-center justify-between gap-3 text-sm">
+                    <span><svg class="ic mr-1"><use href="public/icons.svg#moon"/></svg>外觀<span class="block text-xs text-[color:var(--ink-3)]">夜間紙張：點單表和收據改成深色</span></span>
+                    <select id="theme-select" class="field w-32">
+                        <option value="light">一般紙張</option>
+                        <option value="dark">夜間紙張</option>
+                        <option value="system">跟隨系統</option>
+                    </select>
                 </label>
 
                 <hr class="rule">
@@ -315,6 +327,7 @@
                 <div class="flex gap-2 mt-5">
                     <button data-action="deleteVoice" id="voice-delete-btn" class="btn-line px-3 py-2.5 text-sm text-[color:var(--stamp)] border-[color:var(--stamp)] hidden">刪除</button>
                     <button data-action="clearVoice" class="btn-line px-3 py-2.5 text-sm">清空</button>
+                    <button data-action="addFavsToVoice" class="btn-line px-3 py-2.5 text-sm" title="把訂單紀錄裡收藏的貼文加進範例"><svg class="ic mr-1"><use href="public/icons.svg#star"/></svg>加入收藏</button>
                     <div class="flex-1"></div>
                     <button data-action="closeVoiceModal" class="btn-line px-4 py-2.5 text-sm">取消</button>
                     <button data-action="saveVoice" class="btn-ink px-5 py-2.5 text-sm">儲存並啟用</button>

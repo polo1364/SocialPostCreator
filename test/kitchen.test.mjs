@@ -250,3 +250,13 @@ test('留言回覆：必填檢查、把留言當資料、回傳三則', async ()
     assert.deepEqual(r.replies.map(x => x.text), ['有的喔！', '有～']);
     assert.ok(r.cost.usd > 0);
 });
+
+test('費用：快取讀取算一成、寫入多 25%，並回報省了多少', () => {
+    const read = K.estimateCost('claude-sonnet-5-5', { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 1e6 });
+    assert.equal(read.usd, 0.2);
+    assert.equal(read.saved, 1.8);
+    assert.equal(read.cacheReadTokens, 1e6);
+    const write = K.estimateCost('claude-sonnet-5-5', { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 1e6 });
+    assert.equal(write.usd, 2.5);
+    assert.equal(write.saved, -0.5);
+});

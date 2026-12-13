@@ -62,7 +62,12 @@ export function estimateCost(model, usage) {
     const searches = usage.server_tool_use?.web_search_requests || 0;
     const usd = (input * p.input + cacheWrite * p.input * 1.25 + cacheRead * p.input * 0.1 + output * p.output) / 1e6
         + searches * WEB_SEARCH_PER_REQUEST;
-    return { usd: Math.round(usd * 1e6) / 1e6, inputTokens: input + cacheWrite + cacheRead, outputTokens: output, searches };
+    // 快取：讀取省九成，寫入多付 25%；saved 可能是負的（只寫入、沒有再讀）
+    const saved = (cacheRead * p.input * 0.9 - cacheWrite * p.input * 0.25) / 1e6;
+    return {
+        usd: Math.round(usd * 1e6) / 1e6, inputTokens: input + cacheWrite + cacheRead, outputTokens: output, searches,
+        cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, saved: Math.round(saved * 1e6) / 1e6
+    };
 }
 
 export function sumCosts(list) {

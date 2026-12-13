@@ -366,3 +366,15 @@ body.kbd .paper :focus-visible { outline-color: var(--stamp); }
 
 /* 頂部在手機上不換行 */
 .sign, .pill { white-space: nowrap; }
+
+/* 改寫成其他平台 */
+.adapt { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .5rem; font-size: .75rem; color: rgba(255,255,255,.5); }
+.adapt.hidden { display: none; }
+.adapt button {
+    font-size: .75rem; padding: .3rem .7rem; border-radius: 999px; background: transparent; color: #e2ddf7;
+    border: 1px dashed rgba(255,255,255,0.25); transition: background .12s;
+}
+.adapt button:hover:not(:disabled) { background: rgba(255,255,255,0.12); }
+.adapt button:disabled { opacity: .4; cursor: not-allowed; }
+@media (max-width: 639px) { .adapt button { min-height: 36px; } }
+@media (min-width: 900px) { .ticket-side .adapt { margin-bottom: .2rem; } }

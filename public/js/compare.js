@@ -1,7 +1,7 @@
 // 貼文廚房 · 兩個版本並排比較，挑一版來用
 import { actions } from './base.js';
 import { $, escapeHtml, state, toast } from './core.js';
-import { renderTicket } from './order.js';
+import { renderTicket } from './ticket.js';
 import { saveOrder } from './history.js';
 
 function versionLabel(v, k) {

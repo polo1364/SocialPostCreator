@@ -25,7 +25,7 @@ export async function withClaude(fn) {
     try {
         return await fn(client);
     } catch (e) {
-        if (e && e.cost) addSpend(e.cost);
+        if (e && e.cost) addSpend(e.cost, '失敗的請求');
         throw new Error(K.toUserError(e, Anthropic));
     }
 }
@@ -132,7 +132,9 @@ export const STORAGE_KEYS = {
     budget: 'post_creator_budget',
     extrasOpen: 'post_creator_extras_open',
     phrases: 'post_creator_phrases',
-    theme: 'post_creator_theme'
+    theme: 'post_creator_theme',
+    spendLog: 'post_creator_spend_log',
+    ecoPhotos: 'post_creator_eco_photos'
 };
 export const DRAFT_PHOTOS = 'draft-photos';
 
@@ -140,6 +142,7 @@ export const HISTORY_LIMIT = 20;
 export const MAX_PHOTOS = 5;
 export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 export const MAX_EDGE = 2576;
+export const ECO_EDGE = 1280; // 省錢模式：照片縮小再送，費用較低、細節較少
 export const MAX_BYTES = 3.5 * 1024 * 1024;
 export const STORE_EDGE = 1600;
 
@@ -149,6 +152,7 @@ export const state = {
     model: DEFAULT_MODEL,
     pendingModel: DEFAULT_MODEL,
     cheapRefine: false,
+    ecoPhotos: false,
     rate: 32,
     files: [], // [{ file, url }]
     placeInfo: null,
@@ -272,6 +276,7 @@ export function restoreInputs() {
     const m = load(STORAGE_KEYS.model, DEFAULT_MODEL);
     state.model = MODELS.some(x => x.id === m) ? m : DEFAULT_MODEL;
     state.cheapRefine = !!load(STORAGE_KEYS.cheapRefine, false);
+    state.ecoPhotos = !!load(STORAGE_KEYS.ecoPhotos, false);
     const rate = Number(load(STORAGE_KEYS.rate, 32));
     state.rate = rate > 0 && rate < 1000 ? rate : 32;
     ['gemini_api_key', 'post_creator_access', 'post_creator_cred_mode', 'post_creator_platform'].forEach(remove);
@@ -335,8 +340,18 @@ export function fmtUsd(usd) {
 }
 export function fmtCost(usd) { return `${fmtUsd(usd)}（約 NT$${(usd * state.rate).toFixed(2)}）`; }
 
-export function addSpend(cost) {
+// 最近的花費明細（只留 40 筆），設定裡可以看每一筆花多少、快取省多少
+export const SPEND_LOG_LIMIT = 40;
+export function logSpend(cost, label) {
+    const log = load(STORAGE_KEYS.spendLog, []);
+    const list = Array.isArray(log) ? log : [];
+    list.unshift({ t: Date.now(), label: label || '其他', usd: cost.usd, saved: cost.saved || 0, cacheRead: cost.cacheReadTokens || 0 });
+    save(STORAGE_KEYS.spendLog, list.slice(0, SPEND_LOG_LIMIT));
+}
+
+export function addSpend(cost, label) {
     if (!cost || typeof cost.usd !== 'number') return;
+    logSpend(cost, label);
     const total = (Number(load(STORAGE_KEYS.spend, 0)) || 0) + cost.usd;
     save(STORAGE_KEYS.spend, Math.round(total * 1e6) / 1e6);
     addMonthSpend(cost.usd);
@@ -346,8 +361,21 @@ export function addSpend(cost) {
         renderOrderCost();
     }
 }
-export function renderSpend() { $('spend-total').textContent = fmtCost(Number(load(STORAGE_KEYS.spend, 0)) || 0); }
-actions.resetSpend = () => { save(STORAGE_KEYS.spend, 0); renderSpend(); };
+export function renderSpend() {
+    $('spend-total').textContent = fmtCost(Number(load(STORAGE_KEYS.spend, 0)) || 0);
+    const log = load(STORAGE_KEYS.spendLog, []);
+    const list = Array.isArray(log) ? log : [];
+    const saved = list.reduce((sum, x) => sum + (Number(x.saved) || 0), 0);
+    $('spend-log-summary').textContent = list.length
+        ? `最近 ${list.length} 筆明細${Math.abs(saved) >= 0.00005 ? `・快取${saved > 0 ? '省了' : '多付'} ${fmtUsd(Math.abs(saved))}` : ''}`
+        : '還沒有花費紀錄';
+    $('spend-log').innerHTML = list.map(x => `
+        <li class="flex justify-between gap-2">
+            <span class="truncate">${new Date(x.t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} ${escapeHtml(String(x.label || ''))}${x.cacheRead ? ' <span class="text-[color:var(--stamp)]">快取</span>' : ''}</span>
+            <span class="shrink-0">${fmtUsd(Number(x.usd) || 0)}</span>
+        </li>`).join('');
+}
+actions.resetSpend = () => { save(STORAGE_KEYS.spend, 0); remove(STORAGE_KEYS.spendLog); renderSpend(); };
 export function renderOrderCost() {
     const o = state.order;
     $('result-cost').textContent = o && typeof o.cost === 'number' && o.cost > 0 ? `本單估算 ${fmtCost(o.cost)}` : '';

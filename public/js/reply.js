@@ -60,7 +60,7 @@ actions.generateReplies = async () => {
             caption: $('reply-use-post').checked ? currentCaption() : '',
             voiceSamples: activeVoice()
         }));
-        addSpend(r.cost);
+        addSpend(r.cost, '回留言');
         replies = r.replies;
         renderReplies(r.cost);
     } catch (e) {

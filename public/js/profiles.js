@@ -99,6 +99,36 @@ actions.deleteVoice = () => {
     closeVoiceModal();
 };
 
+// 把訂單紀錄裡收藏（★）的貼文加進範例，越用越像自己
+export function favoriteCaptions() {
+    const out = [];
+    for (const h of state.history) {
+        for (const c of (h.captions || [])) {
+            if (!c || !c.fav) continue;
+            const versions = Array.isArray(c.versions) ? c.versions : [];
+            const text = (versions[c.idx]?.caption || c.caption || '').trim();
+            if (text && !out.includes(text)) out.push(text);
+        }
+    }
+    return out;
+}
+
+actions.addFavsToVoice = () => {
+    const box = $('voice-input');
+    const favs = favoriteCaptions().filter(t => !box.value.includes(t));
+    if (!favs.length) return toast(favoriteCaptions().length ? '收藏的貼文都已經在範例裡了' : '還沒有收藏的貼文：在收據右上角按 ★ 收藏喜歡的版本', 'info');
+    let added = 0;
+    for (const t of favs) {
+        const next = box.value.trim() ? `${box.value.trim()}\n\n${t}` : t;
+        if (next.length > 3000) break;
+        box.value = next;
+        added++;
+    }
+    $('voice-count').textContent = `${box.value.length}/3000`;
+    saveVoiceDraft();
+    toast(added ? `加了 ${added} 則收藏的貼文${added < favs.length ? '（已到 3000 字上限）' : ''}` : '範例已經到 3000 字上限', added ? 'success' : 'error');
+};
+
 actions.clearVoice = () => { $('voice-input').value = ''; $('voice-count').textContent = '0/3000'; saveVoiceDraft(); };
 
 // 匯入備份時合併口吻（同名的略過）

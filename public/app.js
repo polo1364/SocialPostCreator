@@ -24,7 +24,8 @@ import { setupA11y } from './js/a11y.js';
 import { closeCheck } from './js/check.js';
 import { closeCompare, onCompareSelect } from './js/compare.js';
 import { onOverlayInput } from './js/publish.js';
-import { checkBtnState, generateCaption, setChatDraft } from './js/order.js';
+import { checkBtnState, generateCaption } from './js/order.js';
+import { setChatDraft } from './js/ticket.js';
 import { closePublish, drawCropPreview, renderPublishCaption } from './js/publish.js';
 import { closeHistoryModal, importHistoryFile, renderHistoryList, restoreCurrentOrder, updateHistoryButton } from './js/history.js';
 
