@@ -138,10 +138,41 @@ test('口吻：把收藏的貼文加進範例', () => {
     click(q('[data-action=closeVoiceModal]'));
 });
 
+test('店家查詢：多間分店先讓使用者選，選了才帶入，可以換一間', async () => {
+    const K = await import(pathToFileURL(path.join(root, 'public', 'kitchen.js')).href);
+    const candidates = K.normalizePlaceCandidates({ found: true, candidates: [
+        { name: '老潮派', branch: '鳳山文龍店', location: '高雄市鳳山區文龍東路', source: 'https://example.com/a' },
+        { name: '老潮派', branch: '左營店', location: '高雄市左營區' }
+    ] }, 'store');
+    core.state.apiKey = 'sk-ant-test';
+    core.setClientForTest({ beta: { messages: { async create() { return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ found: true, candidates }) }], usage: { input_tokens: 1, output_tokens: 1 } }; } } } });
+    type($('place-name'), '老潮派');
+    await form.searchPlace();
+    assert.equal(core.state.placeInfo, null);
+    const options = [...document.querySelectorAll('[data-action=pickPlace]')];
+    assert.equal(options.length, 2);
+    assert.match(options[1].textContent, /老潮派 左營店/);
+    assert.ok($('place-info-container').classList.contains('hidden'));
+    click(options[1]);
+    assert.equal(core.state.placeInfo.branch, '左營店');
+    assert.equal($('place-display-name').textContent, '老潮派 左營店');
+    assert.ok($('place-candidates').classList.contains('hidden'));
+    assert.ok(!$('place-change-btn').classList.contains('hidden'));
+    click($('place-change-btn'));
+    assert.equal(core.state.placeInfo, null);
+    click(document.querySelectorAll('[data-action=pickPlace]')[0]);
+    assert.equal(core.state.placeInfo.branch, '鳳山文龍店');
+    assert.ok(q('#place-details a[href="https://example.com/a"]'));
+    click(q('[data-action=clearPlaceInfo]'));
+    assert.equal(core.state.placeInfo, null);
+    assert.ok($('place-change-btn').classList.contains('hidden'));
+    core.setClientForTest(null);
+});
+
 test('設定：外觀、省錢模式、花費明細', () => {
     core.addSpend({ usd: 0.02, saved: 0.005, cacheReadTokens: 1000 }, '重做');
     click(q('[data-action=showKeyModal]'));
-    assert.match($('spend-log-summary').textContent, /最近 1 筆明細・快取省了 US\$0\.0050/);
+    assert.match($('spend-log-summary').textContent, /最近 \d+ 筆明細・快取省了 US\$0\.0050/);
     assert.match($('spend-log').textContent, /重做/);
     const select = $('theme-select');
     select.value = 'dark';

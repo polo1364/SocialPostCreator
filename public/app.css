@@ -378,3 +378,12 @@ body.kbd .paper :focus-visible { outline-color: var(--stamp); }
 .adapt button:disabled { opacity: .4; cursor: not-allowed; }
 @media (max-width: 639px) { .adapt button { min-height: 36px; } }
 @media (min-width: 900px) { .ticket-side .adapt { margin-bottom: .2rem; } }
+
+/* 店家／景點：多間分店時的選單 */
+.place-option {
+    display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; width: 100%; text-align: left;
+    padding: .55rem .75rem; margin-bottom: .4rem; min-height: 44px; border: 1.5px solid var(--rule); border-radius: 6px;
+    background: var(--paper-2); color: var(--ink); transition: border-color .12s;
+}
+.place-option:hover, .place-option:focus-visible { border-color: var(--stamp); }
+.place-option-sub { font-size: .75rem; color: var(--ink-3); }

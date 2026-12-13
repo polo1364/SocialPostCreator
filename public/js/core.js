@@ -19,7 +19,12 @@ export function loadSdk() {
 }
 
 // 呼叫 Claude 的共用包裝：錯誤一律轉成中文訊息，並把已花的費用記上
+// 測試用：換成假的用戶端，就不會載入 SDK 也不會連網
+let testClient = null;
+export function setClientForTest(client) { testClient = client; }
+
 export async function withClaude(fn) {
+    if (testClient) return fn(testClient);
     const Anthropic = await loadSdk();
     const client = K.createClient(Anthropic, state.apiKey);
     try {

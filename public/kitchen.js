@@ -308,7 +308,7 @@ function buildPlaceContext(placeInfo) {
     if (!placeInfo || !placeInfo.found) return '';
     const isAttraction = placeInfo.category === 'attraction';
     const lines = [
-        `- ${isAttraction ? '景點名稱' : '店名'}：${placeInfo.name || '未知'}`,
+        `- ${isAttraction ? '景點名稱' : '店名'}：${placeInfo.name || '未知'}${placeInfo.branch ? `（${placeInfo.branch}）` : ''}`,
         `- 類型：${placeInfo.type || '未知'}`,
         placeInfo.signature && `- ${isAttraction ? '主要特色' : '特色/招牌'}：${placeInfo.signature}`,
         placeInfo.location && `- 地點：${placeInfo.location}`,
@@ -324,7 +324,7 @@ function buildPlaceContext(placeInfo) {
 <place_info>
 ${lines.join('\n')}
 </place_info>
-貼文中提到的${isAttraction ? '景點' : '店家'}資訊必須符合以上事實，不可編造不存在的${isAttraction ? '景觀或設施' : '餐點或特色'}。`;
+貼文中提到的${isAttraction ? '景點' : '店家'}資訊必須符合以上事實${placeInfo.branch ? '；這是使用者選定的那一間，不要寫成別間分店的地點' : ''}，不可編造不存在的${isAttraction ? '景觀或設施' : '餐點或特色'}。`;
 }
 
 function buildVoiceContext(voiceSamples) {
@@ -550,20 +550,50 @@ export async function refineCaption(client, opts) {
 }
 
 // ===== 店家/景點搜尋（Claude 的 web search 伺服器工具） =====
+export const MAX_PLACE_CANDIDATES = 6;
+
 export function buildSearchPrompt({ placeName, location, placeType }) {
     const isAttraction = placeType === 'attraction';
-    const searchQuery = location ? `${placeName} ${location}` : placeName;
-    const schema = isAttraction
-        ? `{"found": true, "category": "attraction", "name": "景點名稱", "type": "景點類型", "signature": "主要特色", "location": "位置", "hours": "開放時間或 null", "ticketInfo": "門票資訊或 null", "reviews": ["網友評價關鍵詞"], "bestTime": "最佳造訪時間", "highlights": ["亮點"], "nearby": ["周邊景點"], "summary": "一句話介紹"}`
-        : `{"found": true, "category": "store", "name": "店家名稱", "type": "店家類型（咖啡廳/餐廳/甜點店等）", "signature": "招牌餐點或特色", "location": "地址或位置", "hours": "營業時間或 null", "priceRange": "價位範圍或 null", "reviews": ["網友評價關鍵詞"], "highlights": ["亮點"], "summary": "一句話介紹"}`;
-    return `請用網路搜尋查詢「${searchQuery}」這個${isAttraction ? '景點/旅遊地點' : '店家/餐廳'}的最新資訊與網友評價。
+    const kind = isAttraction ? '景點' : '店家';
+    const item = isAttraction
+        ? `{"category": "attraction", "name": "景點正式名稱", "branch": "園區／入口／分區名稱，沒有就 null", "type": "景點類型", "signature": "主要特色", "location": "縣市＋詳細位置", "hours": "開放時間或 null", "ticketInfo": "門票資訊或 null", "reviews": ["網友評價關鍵詞"], "bestTime": "最佳造訪時間或 null", "highlights": ["亮點"], "nearby": ["周邊景點"], "summary": "一句話介紹", "source": "這筆資料主要來源的網址或 null"}`
+        : `{"category": "store", "name": "店家正式名稱（不含分店名）", "branch": "分店名稱，例如「鳳山文龍店」，沒有分店就 null", "type": "店家類型（咖啡廳/餐廳/甜點店等）", "signature": "招牌餐點或特色", "location": "這間分店的完整地址", "hours": "這間分店的營業時間或 null", "priceRange": "價位範圍或 null", "reviews": ["網友評價關鍵詞"], "highlights": ["亮點"], "summary": "一句話介紹", "source": "這筆資料主要來源的網址或 null"}`;
+    return `請用網路搜尋查詢${isAttraction ? '景點/旅遊地點' : '店家/餐廳'}「${placeName}」${location ? `，使用者說在「${location}」一帶` : '（使用者沒有填地區）'}，整理最新資訊與網友評價。
 
-只根據搜尋到的內容整理，查不到的欄位填 null，不要編造。所有文字使用繁體中文。
-最後只輸出一個 JSON 物件，不要任何其他文字，格式如下：
-${schema}
+【要查對】
+- 名稱要對得上：只是名字相近、其實是另一家的，不要當成同一家；真的不確定就列為不同的候選，讓使用者自己選
+- ${location ? `只列「${location}」一帶的；那一帶查不到時才列其他地區的，並照實寫出地址` : '沒有填地區，所以同名或有分店的都要列出來'}
+- 有多間分店、或有同名的不同${kind}時，每一間各列一筆，最多 ${MAX_PLACE_CANDIDATES} 筆，最可能是使用者要找的排最前面
+- 地址、營業時間、電話是每間分店各自的，不可以把 A 分店的資料寫到 B 分店；招牌、價位、評價若是品牌共通的可以重複填
+- 只根據搜尋到的內容整理，查不到的欄位填 null，不要編造；已歇業的要在 summary 註明
+- 所有文字使用繁體中文
+
+最後只輸出一個 JSON 物件，不要任何其他文字，格式如下（candidates 每筆的格式相同）：
+{"found": true, "candidates": [${item}]}
 
 如果完全查不到，輸出：
 {"found": false, "category": "${isAttraction ? 'attraction' : 'store'}", "name": ${JSON.stringify(String(placeName))}, "message": "找不到相關資訊"}`;
+}
+
+// 把查詢結果整理成候選清單：一律補上 found、category，去掉重複與不合法的來源網址
+export function normalizePlaceCandidates(parsed, placeType) {
+    if (!parsed || typeof parsed !== 'object' || parsed.found === false) return [];
+    const raw = Array.isArray(parsed.candidates) ? parsed.candidates : (parsed.name ? [parsed] : []);
+    const category = placeType === 'attraction' ? 'attraction' : 'store';
+    const seen = new Set();
+    const out = [];
+    for (const c of raw) {
+        if (!c || typeof c !== 'object' || typeof c.name !== 'string' || !c.name.trim()) continue;
+        const branch = typeof c.branch === 'string' && c.branch.trim() ? c.branch.trim() : null;
+        const key = `${c.name.trim()}|${branch || ''}|${typeof c.location === 'string' ? c.location.trim() : ''}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const source = typeof c.source === 'string' && /^https?:\/\//i.test(c.source.trim()) ? c.source.trim() : null;
+        const { candidates: _drop, ...rest } = c;
+        out.push({ ...rest, found: true, category: c.category === 'attraction' || c.category === 'store' ? c.category : category, name: c.name.trim(), branch, source });
+        if (out.length >= MAX_PLACE_CANDIDATES) break;
+    }
+    return out;
 }
 
 export async function searchPlace(client, { placeName, location, placeType, model: m }) {
@@ -571,7 +601,7 @@ export async function searchPlace(client, { placeName, location, placeType, mode
     const model = resolveModel(m);
     const isAttraction = placeType === 'attraction';
     const messages = [{ role: 'user', content: buildSearchPrompt({ placeName, location, placeType }) }];
-    const tools = [{ type: MODELS[model].webSearch, name: 'web_search', max_uses: 5 }];
+    const tools = [{ type: MODELS[model].webSearch, name: 'web_search', max_uses: 6 }];
     const costs = [];
     let response;
     // 伺服器工具回合可能以 pause_turn 暫停，最多續跑 3 次
@@ -587,10 +617,19 @@ export async function searchPlace(client, { placeName, location, placeType, mode
         messages.push({ role: 'assistant', content: response.content });
     }
     const cost = sumCosts(costs);
-    if (response.stop_reason === 'refusal') return { placeInfo: { found: false, message: '此查詢無法處理' }, cost };
+    if (response.stop_reason === 'refusal') return { placeInfo: { found: false, message: '此查詢無法處理' }, candidates: [], cost };
     const text = lastText(response);
-    let placeInfo = safeJsonParse(cleanJson(text), null);
-    if (!placeInfo) {
+    const parsed = safeJsonParse(cleanJson(text), null);
+    if (parsed) {
+        // candidates：所有符合的分店或同名地點；只有一筆時 placeInfo 直接就是它，多筆時由使用者選
+        const candidates = normalizePlaceCandidates(parsed, placeType);
+        const placeInfo = candidates.length === 1 ? candidates[0]
+            : candidates.length ? null
+            : { found: false, category: isAttraction ? 'attraction' : 'store', name: String(placeName), message: parsed.message || '找不到相關資訊' };
+        return { placeInfo, candidates, cost };
+    }
+    let placeInfo = null;
+    {
         placeInfo = {
             found: true,
             category: isAttraction ? 'attraction' : 'store',
@@ -602,7 +641,7 @@ export async function searchPlace(client, { placeName, location, placeType, mode
             summary: text.replace(/\s+/g, ' ').substring(0, 120)
         };
     }
-    return { placeInfo, cost };
+    return { placeInfo, candidates: [placeInfo], cost };
 }
 
 // ===== 發文前檢查 =====

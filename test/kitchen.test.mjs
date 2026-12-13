@@ -274,3 +274,35 @@ test('提示詞：像真人的規則（Emoji 節制、不編造經歷），融�
     const refine = K.buildRefineRequest({ caption: '原文', instruction: '短一點' });
     assert.ok(refine.params.system.includes(K.HUMAN_RULES));
 });
+
+test('查店家：多間分店回傳候選清單，一間時直接帶入，查不到回 found:false', async () => {
+    const reply = obj => ({ beta: { messages: { async create() { return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(obj) }], usage: { input_tokens: 0, output_tokens: 0 } }; } } } });
+    const many = await K.searchPlace(reply({ found: true, candidates: [
+        { name: '老潮派', branch: '鳳山文龍店', location: '高雄市鳳山區文龍東路', source: 'https://example.com/a' },
+        { name: '老潮派', branch: '左營店', location: '高雄市左營區', source: 'javascript:alert(1)' },
+        { name: '老潮派', branch: '左營店', location: '高雄市左營區' },
+        { name: '  ' }
+    ] }), { placeName: '老潮派' });
+    assert.equal(many.placeInfo, null, '多間時不自動選');
+    assert.equal(many.candidates.length, 2, '重複與沒名字的會濾掉');
+    assert.equal(many.candidates[0].found, true);
+    assert.equal(many.candidates[0].category, 'store');
+    assert.equal(many.candidates[0].source, 'https://example.com/a');
+    assert.equal(many.candidates[1].source, null, '不是 http 的來源網址不留');
+
+    const one = await K.searchPlace(reply({ found: true, candidates: [{ name: '小日子', branch: null }] }), { placeName: '小日子' });
+    assert.equal(one.placeInfo.name, '小日子');
+    const none = await K.searchPlace(reply({ found: false, message: '找不到相關資訊' }), { placeName: '不存在', placeType: 'attraction' });
+    assert.equal(none.placeInfo.found, false);
+    assert.equal(none.placeInfo.category, 'attraction');
+    assert.deepEqual(none.candidates, []);
+
+    const p = K.buildSearchPrompt({ placeName: '老潮派', location: '鳳山', placeType: 'store' });
+    assert.match(p, /每一間各列一筆/);
+    assert.match(p, /不可以把 A 分店的資料寫到 B 分店/);
+    assert.match(p, /只列「鳳山」一帶的/);
+    assert.match(K.buildSearchPrompt({ placeName: '老潮派' }), /同名或有分店的都要列出來/);
+
+    const { params } = K.buildCaptionRequest({ images: [{ mediaType: 'image/jpeg', data: 'AAAA' }], description: 'x', placeInfo: many.candidates[0] });
+    assert.match(params.messages[0].content.map(b => b.text || '').join(''), /店名：老潮派（鳳山文龍店）/);
+});

@@ -268,6 +268,42 @@ export function setPlaceType(type, persist = true) {
 }
 actions.setPlaceType = el => setPlaceType(el.dataset.v);
 
+// 最近一次查到的候選（多間分店或同名地點）；只留在這次開啟的頁面裡
+let placeCandidates = [];
+const placeTitle = c => `${c.name || ''}${c.branch ? ` ${c.branch}` : ''}`;
+
+export function renderPlaceCandidates() {
+    const box = $('place-candidates');
+    const choosing = placeCandidates.length > 1 && !state.placeInfo;
+    box.classList.toggle('hidden', !choosing);
+    $('place-change-btn').classList.toggle('hidden', !(placeCandidates.length > 1 && state.placeInfo));
+    if (!choosing) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p class="text-xs text-[color:var(--ink-3)] mb-2">找到 ${placeCandidates.length} 個，選你去的那一個：</p>`
+        + placeCandidates.map((c, i) => `
+        <button type="button" data-action="pickPlace" data-i="${i}" class="place-option">
+            <span class="font-bold">${escapeHtml(placeTitle(c))}</span>
+            <span class="place-option-sub">${escapeHtml([c.location, c.type].filter(Boolean).join('・') || '沒有查到地址')}</span>
+        </button>`).join('')
+        + '<button type="button" data-action="skipPlace" class="text-xs underline text-[color:var(--ink-3)] mt-1">都不是，不帶店家資訊</button>';
+}
+
+actions.pickPlace = el => {
+    const c = placeCandidates[Number(el.dataset.i)];
+    if (!c) return;
+    state.placeInfo = c;
+    renderPlaceCandidates();
+    displayPlaceInfo(c);
+    saveInputs();
+};
+actions.changePlace = () => {
+    state.placeInfo = null;
+    $('place-info-container').classList.add('hidden');
+    renderPlaceCandidates();
+    saveInputs();
+};
+actions.skipPlace = () => { placeCandidates = []; renderPlaceCandidates(); };
+export function forgetPlaceCandidates() { placeCandidates = []; renderPlaceCandidates(); }
+
 export async function searchPlace() {
     const placeName = $('place-name').value.trim();
     const location = $('place-location').value.trim();
@@ -280,12 +316,22 @@ export async function searchPlace() {
     try {
         const data = await withClaude(client => K.searchPlace(client, { placeName, location, placeType: state.placeType, model: state.model }));
         addSpend(data.cost, '查店家');
-        if (data.placeInfo && data.placeInfo.found) {
+        const costText = data.cost ? `（${fmtUsd(data.cost.usd)}）` : '';
+        placeCandidates = Array.isArray(data.candidates) ? data.candidates : [];
+        if (placeCandidates.length > 1) {
+            // 多間分店或同名：先讓使用者選，選了才帶進貼文
+            state.placeInfo = null;
+            $('place-info-container').classList.add('hidden');
+            renderPlaceCandidates();
+            toast(`找到 ${placeCandidates.length} 個符合的${label}，請選一個${costText}`, 'info');
+        } else if (data.placeInfo && data.placeInfo.found) {
             state.placeInfo = data.placeInfo;
+            renderPlaceCandidates();
             displayPlaceInfo(data.placeInfo);
-            toast(`已找到${label}資訊${data.cost ? `（${fmtUsd(data.cost.usd)}）` : ''}`, 'success');
+            toast(`已找到${label}資訊${costText}`, 'success');
         } else {
             state.placeInfo = null;
+            renderPlaceCandidates();
             $('place-info-container').classList.add('hidden');
             toast(`查不到這個${label}，仍可直接出單`, 'info');
         }
@@ -302,7 +348,7 @@ actions.searchPlace = searchPlace;
 
 export function displayPlaceInfo(info) {
     const isAttraction = info.category === 'attraction';
-    $('place-display-name').textContent = info.name || '';
+    $('place-display-name').textContent = placeTitle(info);
     $('place-display-type').textContent = info.type || '';
     $('place-icon').innerHTML = ic(isAttraction ? 'mountain' : 'store');
     const row = (label, value) => value ? `<p><span class="mono text-xs text-[color:var(--ink-3)] mr-1">${label}</span>${escapeHtml(value)}</p>` : '';
@@ -319,6 +365,7 @@ export function displayPlaceInfo(info) {
     if (Array.isArray(info.reviews) && info.reviews.length) {
         html += `<div class="flex flex-wrap gap-1 pt-1">${info.reviews.map(r => `<span class="text-xs px-2 py-0.5 rounded bg-[color:var(--stamp-soft)] text-[#8f2a1b]">${escapeHtml(r)}</span>`).join('')}</div>`;
     }
+    if (info.source && /^https?:\/\//i.test(info.source)) html += `<p class="text-xs"><a href="${escapeHtml(info.source)}" target="_blank" rel="noopener noreferrer" class="underline text-[color:var(--ink-3)]">查看資料來源</a>・地址與時間請自己再確認一次</p>`;
     $('place-details').innerHTML = html;
     $('place-info-container').classList.remove('hidden');
 }
@@ -394,6 +441,7 @@ actions.clearOrderForm = () => {
 
 actions.clearPlaceInfo = () => {
     state.placeInfo = null;
+    forgetPlaceCandidates();
     $('place-info-container').classList.add('hidden');
     $('place-name').value = '';
     $('place-location').value = '';

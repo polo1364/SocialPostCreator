@@ -146,12 +146,14 @@
                             <button id="search-place-btn" type="button" data-action="searchPlace" class="btn-line px-4 py-2 text-sm shrink-0"><svg class="ic mr-1"><use href="public/icons.svg#search"/></svg>查詢</button>
                         </div>
                     </div>
+                    <div id="place-candidates" class="hidden mt-3" aria-live="polite"></div>
                     <div id="place-info-container" class="hidden mt-3 border-l-4 border-[color:var(--stamp)] bg-[color:var(--paper-2)] p-3 rounded-r">
                         <div class="flex items-start justify-between gap-3 mb-1">
                             <div class="min-w-0">
                                 <p class="font-black truncate"><span id="place-icon" class="text-[color:var(--stamp)] mr-1"></span><span id="place-display-name"></span></p>
                                 <p id="place-display-type" class="text-xs text-[color:var(--ink-3)]"></p>
                             </div>
+                            <button type="button" id="place-change-btn" data-action="changePlace" class="hidden text-xs underline text-[color:var(--ink-3)] shrink-0 mt-1">換一間</button>
                             <button type="button" data-action="clearPlaceInfo" class="text-[color:var(--ink-3)] hover:text-[color:var(--stamp)] w-7 h-7" title="移除店家資訊"><svg class="ic"><use href="public/icons.svg#x"/></svg></button>
                         </div>
                         <div id="place-details" class="space-y-1 text-sm text-[color:var(--ink-2)]"></div>
