@@ -260,3 +260,17 @@ test('費用：快取讀取算一成、寫入多 25%，並回報省了多少', (
     assert.equal(write.usd, 2.5);
     assert.equal(write.saved, -0.5);
 });
+
+test('提示詞：像真人的規則（Emoji 節制、不編造經歷），融合時只給主調的表情', () => {
+    const img = [{ mediaType: 'image/jpeg', data: 'AAAA' }];
+    const { params } = K.buildCaptionRequest({ images: img, description: '鍋燒意麵', styles: ['humorous', 'retro', 'foodie'], rating: 5 });
+    const text = params.messages[0].content.find(b => b.type === 'text' && b.text.includes('【風格要求】')).text;
+    assert.ok(text.includes(K.HUMAN_RULES));
+    assert.match(text, /整則最多 5 個/);
+    assert.match(text, /不要替使用者編造經歷/);
+    assert.ok(text.includes('😂'), '主調的表情有給');
+    assert.ok(!text.includes('📻') && !text.includes('🍽️'), '其餘風格不給表情，避免疊加');
+    assert.match(text, /不要照抄進貼文/);
+    const refine = K.buildRefineRequest({ caption: '原文', instruction: '短一點' });
+    assert.ok(refine.params.system.includes(K.HUMAN_RULES));
+});

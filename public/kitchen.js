@@ -145,7 +145,7 @@ export function lastText(message) {
 
 // ===== 風格、平台、語調 =====
 export const STYLE_DEFINITIONS = {
-    humorous: { name: '幽默搞笑', description: '用幽默、搞笑的語調，加入有趣的梗或比喻，讓人會心一笑', emoji: '😂🤣😆' },
+    humorous: { name: '幽默搞笑', description: '用幽默、搞笑的語調，一兩個自然的梗就好，讓人會心一笑，不要每句都在搞笑', emoji: '😂🤣😆' },
     warm: { name: '溫馨感性', description: '用溫暖、感性的語調，傳達幸福感和正能量，讓人感受到溫度', emoji: '🥰💕✨' },
     foodie: { name: '美食專家', description: '用專業美食評論的角度，描述食物的色香味和用餐體驗', emoji: '🍽️😋🔥' },
     literary: { name: '文青詩意', description: '用文藝、詩意的筆觸，帶有意境和哲理的感悟', emoji: '📖🌿☕' },
@@ -156,7 +156,7 @@ export const STYLE_DEFINITIONS = {
     roast: { name: '毒舌吐槽', description: '犀利又好笑的吐槽口吻，嘴上嫌棄但其實喜歡，不人身攻擊也不惡意', emoji: '😏🙄🤣' },
     review: { name: '開箱評測', description: '像部落客開箱，條列重點、優缺點、價格與 CP 值，最後給個人評分', emoji: '🔍📝⭐' },
     travel: { name: '旅遊日記', description: '像旅行日記，記錄行程、交通、當下心情與途中的小發現', emoji: '✈️🗺️📸' },
-    retro: { name: '懷舊復古', description: '帶點懷舊情懷，連結童年回憶或老時光的味道', emoji: '📻🎞️🕰️' },
+    retro: { name: '懷舊復古', description: '帶點懷舊情懷與老時光的味道；備註有提到自己的回憶才寫回憶，沒提到就寫眼前這個東西本身的懷舊感', emoji: '📻🎞️🕰️' },
     oneliner: { name: '一句話', description: '只用一到兩句話，短而有記憶點，適合當圖說', emoji: '💬✨' },
     elder: { name: '長輩圖風', description: '模仿長輩圖的祝福語氣，早安、平安、正能量滿滿，帶點幽默', emoji: '🌸🙏☀️' }
 };
@@ -233,7 +233,7 @@ const RATING_TONES = {
     1: { mood: '失望、不滿意', direction: '表達失望的情緒，委婉但誠實地指出不足之處，提醒其他人注意', keywords: '可惜、失望、不推薦、踩雷、下次不會再來' },
     2: { mood: '普通偏下、有待加強', direction: '表達中性偏負面的感受，客觀指出優缺點，但整體不太滿意', keywords: '普通、還好、有待加強、期望落差' },
     3: { mood: '中規中矩、還可以', direction: '表達中性的感受，優缺點並陳，不特別推薦也不特別不推', keywords: '還行、中規中矩、普通、可以接受' },
-    4: { mood: '不錯、滿意', direction: '表達正面的感受，推薦給朋友，但也可以提及小小的改進空間', keywords: '不錯、推薦、值得一試、會再來' },
+    4: { mood: '不錯、滿意', direction: '表達正面的感受，會推薦給朋友，但語氣不用到最滿', keywords: '不錯、推薦、值得一試、會再來' },
     5: { mood: '超棒、非常推薦', direction: '表達非常滿意和興奮的情緒，大力推薦，用熱情的語調', keywords: '超讚、必訪、大推、太棒了、絕對要來' }
 };
 
@@ -292,6 +292,14 @@ const IMAGE_ANALYSIS_GUIDE = `【先仔細看照片，填寫 image_analysis】
 只寫照片裡真的看得到的東西；看不清楚就說「看起來像」，不要猜品牌或店名。
 若有提供店家/景點資訊，只在照片內容與資料相符時才把兩者對上。`;
 
+export const HUMAN_RULES = `【像真人寫的，不像廣告或 AI】
+- Emoji 點到為止：整則最多 5 個，不要每句都放、不要同一個連放；平台規則或使用者自己的貼文明顯用得更多時，以那個為準
+- 比喻整則最多一個，選最貼切的那個；不要一個接一個
+- 少用業配套語：必訪、大推、朝聖、太會了、層次、涮嘴、錢包抖了一下、全員到齊 這類詞整則最多出現一個
+- 不要替使用者編造經歷：童年回憶、跟店員的互動、同行的人、以前吃過的店、價格比較，只有使用者備註或資料裡寫到才能寫
+- 不要為了平衡硬擠缺點；使用者沒提到的缺點不要自己發明
+- 寧可少寫一句，也不要每句都在用力；有一兩句平平的話反而像人`;
+
 const SYSTEM_PROMPT = `你是一位台灣的社群媒體文案寫手，擅長用道地的繁體中文撰寫像真人發文的動態貼文。
 全程使用繁體中文，可以使用 Emoji；不要夾雜英文或其他外語（品牌、店名原文除外）。
 Hashtag 一律使用有意義的中文詞彙（例如 #美食推薦 #週末好去處）。`;
@@ -336,7 +344,7 @@ function buildRatingContext(rating) {
 【用戶評價：${rating} 星】
 - 整體感受：${tone.mood}
 - 貼文方向：${tone.direction}
-- 可參考的詞彙：${tone.keywords}
+- 語氣強度大約像這些詞（抓感覺就好，不要照抄進貼文）：${tone.keywords}
 所有貼文都要反映這個 ${rating} 星的語調。`;
 }
 
@@ -363,7 +371,8 @@ export function buildCaptionRequest(opts) {
 
     const styleLines = stylesToUse.map(key => {
         const s = styleDefs[key];
-        return `- 【${s.name}】${s.description}，可使用 ${s.emoji} 等相關表情`;
+        const emojiHint = !blend || key === stylesToUse[0] ? `（表情可參考 ${s.emoji}，不必都用）` : '';
+        return `- 【${s.name}】${s.description}${emojiHint}`;
     }).join('\n');
     const styleRequirements = blend
         ? `把下面 ${stylesToUse.length} 種風格自然融合在「同一則」貼文裡，讓整篇讀起來是一個完整的聲音；不要分段各寫一種，也不要寫成好幾則。\n以第一個【${styleDefs[stylesToUse[0]].name}】為主調（整體語氣、結構大約六到七成跟著它），其餘風格只當點綴，各出現一兩處就好：\n${styleLines}`
@@ -398,10 +407,12 @@ ${styleRequirements}
 
 【寫作規則】
 1. 開頭要有記憶點，句型結構有變化
-2. 自然口語化，像真人在社群發文，適當使用 Emoji 與換行
+2. 自然口語化，像真人在社群發文，適當換行
 3. ${PLATFORMS[platform].length}
 4. 至少提到一個 image_analysis 裡的具體細節，讓讀者看得出是在講這${multi ? '組' : '張'}照片
 5. 圖片裡看不到、資料裡也沒有的細節不要編造
+
+${HUMAN_RULES}
 
 接著填 alt_texts：依照片順序，為每張照片寫一段替代文字（給視障者的讀屏軟體用，也可貼到臉書照片的「替代文字」），客觀描述畫面內容，四十到一百字，不加 Hashtag、Emoji 或行銷語氣。
 
@@ -501,7 +512,9 @@ export function buildRefineRequest(opts) {
     const r = parseInt(rating, 10) || 0;
     const system = `你是一位台灣的社群媒體小編，正在跟使用者一起修改一則貼文。
 全程使用繁體中文，可以使用 Emoji；Hashtag 一律用有意義的中文詞彙。
-照著使用者的指示改寫，保留原本的風格與事實；照片資訊和店家資料裡沒有的細節不要編造。`;
+照著使用者的指示改寫，保留原本的風格與事實；照片資訊和店家資料裡沒有的細節不要編造。
+使用者這次的要求和下面的規則衝突時（例如要求多一點 Emoji），以使用者的要求為準。
+${HUMAN_RULES}`;
 
     const prompt = `${analysisText ? `<photo>\n${analysisText}\n</photo>\n` : ''}${buildPlaceContext(placeInfo)}
 ${buildVoiceContext(voiceSamples)}
